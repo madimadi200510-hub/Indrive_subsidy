@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  agriscore:
+    build: .
+    container_name: agriscore-kz
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - ./data:/app/data
+    restart: always

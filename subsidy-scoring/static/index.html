@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriScore KZ — Система скоринга сельхозпроизводителей</title>
+  <meta name="description"
+    content="AI-система скоринга сельхозпроизводителей для принятия решений о выделении государственных субсидий Казахстана" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+
+<body>
+  <!-- ═══════════════════════════ HEADER (inDrive Style) ═══════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-container">
+      <div class="brand">
+        <div class="brand-icon">🌾</div>
+        <div class="brand-name">AgriScore<span class="brand-kz">KZ</span></div>
+      </div>
+
+      <nav class="top-nav">
+        <a class="nav-item active" data-page="overview" onclick="showPage('overview')">Обзор</a>
+        <a class="nav-item" data-page="scoring" onclick="showPage('scoring')">Скоринг</a>
+        <a class="nav-item" data-page="new-app" onclick="showPage('new-app')">Новая заявка</a>
+        <a class="nav-item" data-page="analytics" onclick="showPage('analytics')">Аналитика</a>
+      </nav>
+
+      <div class="topbar-right">
+        <img src="/static/img/logo-indrive.png" alt="inDrive" class="indrive-logo-top">
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════ MAIN CONTENT ═══════════════════════════ -->
+  <main class="main-content">
+    <div class="hero-section">
+      <h1 class="page-title" id="page-title">Обзор системы</h1>
+      <div class="breadcrumb">AgriScore KZ / <span id="breadcrumb-current">Обзор</span></div>
+    </div>
+
+    <!-- ══════════ PAGE: OVERVIEW ══════════ -->
+    <section class="page active" id="page-overview">
+
+      <!-- KPI cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card" id="kpi-apps">
+          <div class="kpi-icon">📋</div>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-total-apps">—</div>
+            <div class="kpi-label">Всего заявок</div>
+          </div>
+          <div class="kpi-trend up">2025</div>
+        </div>
+        <div class="kpi-card" id="kpi-producers">
+          <div class="kpi-icon">🧑‍🌾</div>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-total-producers">—</div>
+            <div class="kpi-label">Производителей</div>
+          </div>
+          <div class="kpi-trend up">уникальных</div>
+        </div>
+        <div class="kpi-card" id="kpi-amount">
+          <div class="kpi-icon">💰</div>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-total-amount">—</div>
+            <div class="kpi-label">Выдано субсидий</div>
+          </div>
+          <div class="kpi-trend up">тенге</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🤖</div>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-avg-score">—</div>
+            <div class="kpi-label">Средний AI-score</div>
+          </div>
+          <div class="kpi-trend up">из 100</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">⚖️</div>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-avg-compliance">—</div>
+            <div class="kpi-label">Соблюдение норм</div>
+          </div>
+          <div class="kpi-trend" id="kpi-compliance-trend">из документа</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Статусы заявок</h3>
+            <div class="chart-badge">Доля</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-status"></canvas>
+          </div>
+        </div>
+        <div class="chart-card wide">
+          <div class="chart-header">
+            <h3>Направления субсидирования</h3>
+            <div class="chart-badge">Топ</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-directions"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Regional table -->
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Регионы Казахстана — объём субсидий</h3>
+        </div>
+        <table class="data-table" id="regions-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Регион</th>
+              <th>Заявок</th>
+              <th>Объём субсидий</th>
+              <th>Доля</th>
+            </tr>
+          </thead>
+          <tbody id="regions-tbody"></tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- ══════════ PAGE: SCORING ══════════ -->
+    <section class="page" id="page-scoring">
+
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Регион</label>
+          <select id="filter-region" onchange="loadApplicants()">
+            <option value="">Все регионы</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Направление</label>
+          <select id="filter-direction" onchange="loadApplicants()">
+            <option value="">Все направления</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Мин. балл: <span id="score-val">0</span></label>
+          <input type="range" id="filter-min-score" min="0" max="90" value="0"
+            style="background: linear-gradient(to right, var(--accent-lime) 0%, var(--border-soft) 0%);"
+            oninput="this.style.background = 'linear-gradient(to right, var(--accent-lime) ' + (this.value/this.max*100) + '%, var(--border-soft) ' + (this.value/this.max*100) + '%)'; document.getElementById('score-val').textContent=this.value; loadApplicants()" />
+        </div>
+        <div class="filter-group">
+          <label>Сортировка</label>
+          <select id="filter-sort" onchange="loadApplicants()">
+            <option value="final_score">По баллу ↓</option>
+            <option value="total_amount">По сумме ↓</option>
+            <option value="success_rate">По успешности ↓</option>
+            <option value="total_applications">По кол-ву заявок ↓</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Рейтинг производителей</h3>
+          <div class="table-meta" id="scoring-meta">Загрузка...</div>
+        </div>
+        <table class="data-table scoring-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ID</th>
+              <th>AI-балл</th>
+              <th>Успешность</th>
+              <th>Заявок</th>
+              <th>Получено, тг</th>
+              <th>Направление</th>
+              <th>Регион</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody id="scoring-tbody">
+            <tr>
+              <td colspan="9" class="loading-row">Загрузка данных... ⏳</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+    </section>
+
+    <!-- ══════════ PAGE: NEW APPLICATION ══════════ -->
+    <section class="page" id="page-new-app">
+      <div class="new-app-layout">
+
+        <div class="form-card">
+          <div class="form-card-header">
+            <h3>✍️ Оценить новую заявку</h3>
+            <p>Введите параметры — AI мгновенно рассчитает рейтинговый балл</p>
+          </div>
+          <form id="new-app-form" onsubmit="scoreNewApplication(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Регион</label>
+                <select id="na-region" name="region">
+                  <option value="">— выберите регион —</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Направление</label>
+                <select id="na-direction" name="direction">
+                  <option value="">— выберите направление —</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Норматив (тенге)</label>
+                <input type="number" id="na-norm" name="norm" placeholder="15000" value="15000" min="0" />
+              </div>
+              <div class="form-group">
+                <label>Запрашиваемая сумма (тенге)</label>
+                <input type="number" id="na-amount" name="amount" placeholder="4500000" value="0" min="0" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>История заявок (кол-во)</label>
+                <input type="number" id="na-total-apps" name="total_applications" placeholder="1" value="1" min="1" />
+              </div>
+              <div class="form-group">
+                <label>Доля успешных заявок (%)</label>
+                <input type="number" id="na-success" name="success_rate" placeholder="70" value="70" min="0"
+                  max="100" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary btn-full" id="score-btn">
+              <span>🤖 Рассчитать балл</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="result-card" id="result-card" style="display:none">
+          <div class="result-header">Результат скоринга</div>
+
+          <div class="score-gauge-wrap">
+            <div class="score-gauge" id="gauge-container">
+              <svg viewBox="0 0 200 120" class="gauge-svg">
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ef4444" />
+                    <stop offset="45%" stop-color="#f59e0b" />
+                    <stop offset="75%" stop-color="#22c55e" />
+                    <stop offset="100%" stop-color="#06b6d4" />
+                  </linearGradient>
+                </defs>
+                <path d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="#1e293b" stroke-width="16"
+                  stroke-linecap="round" />
+                <path id="gauge-arc" d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="url(#gaugeGrad)"
+                  stroke-width="16" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+                <text x="100" y="75" text-anchor="middle" class="gauge-score-text" id="gauge-score">—</text>
+                <text x="100" y="95" text-anchor="middle" class="gauge-label-text" id="gauge-label">/ 100</text>
+              </svg>
+            </div>
+            <div class="recommendation-badge" id="rec-badge">—</div>
+          </div>
+
+          <div class="shap-section">
+            <div class="shap-title">Ключевые факторы влияния</div>
+            <div id="shap-bars-new"></div>
+          </div>
+
+          <div class="grok-section" id="grok-section-new">
+            <div class="grok-label">🤖 Объяснение AI</div>
+            <div class="grok-text" id="grok-text-new">
+              <div class="grok-loading">Генерирую объяснение... ✨</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ══════════ PAGE: ANALYTICS ══════════ -->
+    <section class="page" id="page-analytics">
+      <div class="charts-grid analytics-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Регионы по объёму субсидий</h3>
+          </div>
+          <div class="chart-wrap tall">
+            <canvas id="chart-regions-bar"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Распределение AI-баллов</h3>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-score-dist"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════ MODAL: PRODUCER DETAIL ═══════════════════ -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()" style="display:none"></div>
+  <div class="modal" id="producer-modal" style="display:none">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="modal-title">Производитель</h2>
+        <div class="modal-sub" id="modal-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-score-row">
+        <div class="big-score-badge" id="modal-score-badge">—</div>
+        <div class="modal-stats-grid" id="modal-stats-grid"></div>
+      </div>
+
+      <div class="shap-section">
+        <div class="shap-title">📊 Факторы влияния на балл (SHAP)</div>
+        <div id="shap-bars-modal"></div>
+      </div>
+
+      <div class="grok-section" id="grok-section-modal">
+        <div class="grok-label">🤖 AI-объяснение для комиссии</div>
+        <div class="grok-text" id="grok-text-modal">
+          <button class="btn-grok" onclick="loadGrokExplanation(currentProducerId)">
+            Получить объяснение AI
+          </button>
+        </div>
+      </div>
+
+      <div class="history-section">
+        <div class="history-title">📋 История заявок</div>
+        <table class="data-table history-table">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Направление</th>
+              <th>Наименование</th>
+              <th>Статус</th>
+              <th>Сумма, тг</th>
+            </tr>
+          </thead>
+          <tbody id="modal-history"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+
+</html>
